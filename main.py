@@ -43,7 +43,6 @@ def preprocess_image(img) -> np.ndarray:
     y0, x0 = coords.min(axis=0)
     y1, x1 = coords.max(axis=0) + 1
 
-    # FIXED: Was arr[y0:y1, x0, x1] which causes an IndexError in NumPy
     arr = arr[y0:y1, x0:x1]
     img = Image.fromarray(arr)
 
@@ -154,7 +153,7 @@ class MNISTStudio:
         self.canvas.delete("all")
         self.draw.rectangle([0, 0, 300, 300], fill=255)
         self.res_label.config(text="-")
-        self.conf_val.config(text="0.0%")
+        self.conf_val.config(text="0.0%", fg="black")
         self.stat_val.config(text="Prêt", fg="green")
 
     def predict(self):
@@ -169,10 +168,25 @@ class MNISTStudio:
             # 3. Get prediction from the model
             pred_class, confidence = self.predictor.predict(processed_img)
 
-            # 4. Update the UI with results
-            self.res_label.config(text=str(pred_class))
-            self.conf_val.config(text=f"{confidence * 100:.1f}%")
-            self.stat_val.config(text="Prédiction OK", fg="blue")
+            # 4. Implement Threshold Logic
+            threshold = 0.8  # 80% confidence
+
+            if confidence < threshold:
+                # If below 80%, show a question mark and raise a warning
+                self.res_label.config(text="?")
+                self.conf_val.config(text=f"{confidence * 100:.1f}%", fg="red")
+                self.stat_val.config(text="Non reconnu", fg="red")
+
+                # Pop-up message box
+                messagebox.showwarning(
+                    "Entrée non reconnue",
+                    "Confiance trop faible. Veuillez dessiner un chiffre clair (0–9)."
+                )
+            else:
+                # 5. Update the UI with successful results
+                self.res_label.config(text=str(pred_class))
+                self.conf_val.config(text=f"{confidence * 100:.1f}%", fg="black")
+                self.stat_val.config(text="Prédiction OK", fg="blue")
 
         except Exception as e:
             print(f"Prediction error: {e}")
@@ -181,7 +195,7 @@ class MNISTStudio:
 
 
 if __name__ == "__main__":
-    MODEL_PATH = "model/mnist_cnn.h5"
+    MODEL_PATH = "model/mnist_cnn 2.h5"
 
     model_predictor = Predictor(MODEL_PATH)
 
